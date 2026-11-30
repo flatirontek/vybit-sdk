@@ -2516,6 +2516,14 @@ components:
           type: boolean
           description: Whether the authenticated user is currently following this vybit
           example: true
+        access:
+          type: string
+          enum: ["public", "private", "unlisted"]
+          description: |
+            Access level. The public list only returns `public`. Subscribing to a `private`
+            vybit needs an invitation from the owner or active membership of the owner's
+            organization, otherwise 403.
+          example: "public"
         createdAt:
           type: string
           format: date-time

@@ -398,6 +398,8 @@ export interface PublicVybit {
   ownerName: string;
   /** Whether the authenticated user is currently following this vybit */
   following: boolean;
+  /** Access level; subscribing to a `private` vybit needs an invitation or org membership */
+  access?: 'public' | 'private' | 'unlisted';
   /** When the vybit was created */
   createdAt?: string;
   /** When the vybit was last updated */
