@@ -33,8 +33,21 @@ const vybit = {
   triggerType: 'webhook',
   triggerSettings: null,
   sendPermissions: 'owner_subs',
+  webhookMapping: null,
   createdAt: '2026-01-15T10:30:00.000Z',
   updatedAt: '2026-01-20T14:45:00.000Z',
+};
+
+const mappedVybit = {
+  ...vybit,
+  webhookMapping: {
+    version: 1,
+    enabled: true,
+    preset: 'shopify.order_created',
+    fields: { message: 'Order {name}: {total_price|money:currency}' },
+    filter: [{ path: 'total_price', op: 'gte', value: 100 }],
+    capture: { until: '2026-11-29T00:15:00.000Z' },
+  },
 };
 
 const scheduledVybit = {
@@ -173,7 +186,7 @@ const peep = {
 /** Realistic successful raw results per tool; the first entry is the typical case. */
 const SAMPLES: Record<string, unknown[]> = {
   vybit_list: [[vybit, scheduledVybit, geofenceVybit], []],
-  vybit_get: [vybit, geofenceVybit],
+  vybit_get: [vybit, geofenceVybit, mappedVybit],
   vybit_create: [scheduledVybit],
   // The hosted API currently returns send_permissions from update; extra fields must be accepted.
   vybit_update: [{ ...vybit, sendPermissions: undefined, send_permissions: 'owner_subs' }],
@@ -183,6 +196,57 @@ const SAMPLES: Record<string, unknown[]> = {
   reminder_list: [{ result: 1, reminders: [reminder] }, { result: 1, reminders: [] }],
   reminder_update: [{ result: 1, reminder: { ...reminder, message: '' } }],
   reminder_delete: [{ success: true, message: 'Reminder deleted successfully' }, { result: 1, message: 'Reminder deleted' }],
+  webhook_presets_list: [
+    {
+      result: 1,
+      presets: [{
+        id: 'shopify.order_created', version: 2, name: 'Shopify: new order', sender: 'Shopify',
+        description: 'Rings with the order number and total.', setup: 'Add a webhook for the "Order creation" event.',
+        fields: { message: 'Order {name}: {total_price|money:currency}' }, filter: [],
+      }],
+    },
+    { result: 1, presets: [] },
+  ],
+  webhook_capture_start: [{ result: 1, capture: { until: '2026-11-29T00:15:00.000Z' } }],
+  webhook_capture_stop: [{ result: 1 }],
+  webhook_sample_get: [
+    {
+      result: 1,
+      sample: {
+        receivedAt: '2026-11-29T00:00:00.000Z', contentType: 'application/json',
+        headers: { 'x-shopify-topic': 'orders/create' }, query: {},
+        body: { id: 820982911946154500, name: '#9999', total_price: '1780.88' }, truncated: false,
+      },
+      suggestedPreset: 'shopify.order_created',
+      capture: { active: true, until: '2026-11-29T00:15:00.000Z' },
+    },
+    // a request with no body, on a vybit whose window was never opened
+    {
+      result: 1,
+      sample: { receivedAt: '2026-11-29T00:00:00.000Z', contentType: null, headers: {}, query: { state: 'down' }, body: null, truncated: false },
+      suggestedPreset: null,
+      capture: { active: false, until: null },
+    },
+    // a body that is text, not JSON
+    {
+      result: 1,
+      sample: { receivedAt: '2026-11-29T00:00:00.000Z', contentType: 'text/plain', headers: {}, query: {}, body: 'site is down', truncated: true },
+      suggestedPreset: null,
+      capture: { active: false, until: null },
+    },
+  ],
+  webhook_mapping_test: [
+    {
+      result: 1, filter: { pass: true },
+      fields: { message: 'Order #9999: $1,780.88 USD', linkUrl: 'https://admin.shopify.com/store/acme/orders/1' },
+      warnings: [], source: { mapping: 'request', body: 'sample' },
+    },
+    // a mapped log that fell back to a vybit with no default log
+    {
+      result: 1, filter: { pass: false }, fields: { message: 'New sale', log: null },
+      warnings: ['mapping: log could not be rendered (count needs a list)'], source: { mapping: 'saved', body: 'request' },
+    },
+  ],
   sounds_list: [[sound, freesoundSound], []],
   sound_get: [sound, freesoundSound],
   profile_get: [{ name: 'Pat Example', tier: 'Free' }],

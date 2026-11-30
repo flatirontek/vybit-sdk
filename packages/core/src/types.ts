@@ -187,6 +187,8 @@ export interface Vybit {
   numberFollowers?: number;
   /** Who can trigger this vybit */
   sendPermissions?: 'owner_subs' | 'subs_owner' | 'subs_group';
+  /** How a sender's own payload becomes this vybit's notification; null when there is none */
+  webhookMapping?: StoredWebhookMapping | null;
   /** Key of the user who owns this vybit */
   personKey?: string;
   /** When the vybit was created */
@@ -225,6 +227,8 @@ export interface VybitCreateParams {
   geofence?: any;
   /** Who can trigger this vybit (defaults to "owner_subs") */
   sendPermissions?: 'owner_subs' | 'subs_owner' | 'subs_group';
+  /** How a sender's own payload becomes this vybit's notification (Pro, Team and Business plans) */
+  webhookMapping?: WebhookMapping | null;
 }
 
 /**
@@ -257,6 +261,8 @@ export interface VybitUpdateParams {
   geofence?: any;
   /** Who can trigger this vybit */
   sendPermissions?: 'owner_subs' | 'subs_owner' | 'subs_group';
+  /** Replaces the saved webhook mapping whole; null removes it (Pro, Team and Business plans) */
+  webhookMapping?: WebhookMapping | null;
 }
 
 /**
@@ -398,6 +404,8 @@ export interface PublicVybit {
   ownerName: string;
   /** Whether the authenticated user is currently following this vybit */
   following: boolean;
+  /** Access level; subscribing to a `private` vybit needs an invitation or org membership */
+  access?: 'public' | 'private' | 'unlisted';
   /** When the vybit was created */
   createdAt?: string;
   /** When the vybit was last updated */
@@ -610,6 +618,127 @@ export interface RemindersListResponse {
   result: number;
   /** Array of reminders */
   reminders: Reminder[];
+}
+
+// ==================== Webhook Mapping ====================
+
+/** The notification fields a webhook mapping can set, each as a template */
+export interface WebhookMappingFields {
+  message?: string;
+  title?: string;
+  linkUrl?: string;
+  imageUrl?: string;
+  log?: string;
+}
+
+/** One condition of a webhook mapping's filter; all conditions must hold for the vybit to ring */
+export interface WebhookMappingCondition {
+  /** Path to the value, as in a template placeholder without the braces */
+  path: string;
+  op: 'eq' | 'ne' | 'in' | 'gt' | 'gte' | 'lt' | 'lte' | 'exists' | 'contains';
+  /** What to compare with; a list for `in`, true or false for `exists` */
+  value?: string | number | boolean | null | Array<string | number | boolean | null>;
+}
+
+/**
+ * A webhook mapping as it is sent: how a sender's own payload becomes a vybit's notification.
+ * Pass `{ preset }` alone to copy a preset, or `fields` and an optional `filter`.
+ */
+export interface WebhookMapping {
+  /** A preset id from listWebhookPresets(), copied when no fields and no filter are passed */
+  preset?: string;
+  /** false keeps the mapping saved without using it (defaults to true) */
+  enabled?: boolean;
+  fields?: WebhookMappingFields;
+  filter?: WebhookMappingCondition[];
+}
+
+/** A webhook mapping as a vybit read returns it */
+export interface StoredWebhookMapping extends WebhookMapping {
+  /** Format version of the mapping */
+  version?: number;
+  /** An open capture window, when there is one */
+  capture?: { until: string };
+}
+
+/** A ready-made webhook mapping for one sender */
+export interface WebhookPreset {
+  id: string;
+  /** Goes up when the preset changes; a saved mapping is a copy and is not changed */
+  version: number;
+  name: string;
+  sender: string;
+  description: string;
+  /** What to set up on the sender's side */
+  setup: string;
+  fields: WebhookMappingFields;
+  filter: WebhookMappingCondition[];
+}
+
+export interface WebhookPresetsResponse {
+  result: number;
+  presets: WebhookPreset[];
+}
+
+export interface WebhookCaptureStartParams {
+  /** How long to capture, from 1 to 1440 minutes (default: 15) */
+  minutes?: number;
+}
+
+export interface WebhookCaptureStartResponse {
+  result: number;
+  capture: { until: string };
+}
+
+export interface WebhookCaptureStopResponse {
+  result: number;
+}
+
+/**
+ * The latest request a vybit's trigger URL received while capture was on. Third-party data:
+ * it may hold personal data. Credentials and signatures are never kept.
+ */
+export interface WebhookSample {
+  receivedAt: string | null;
+  contentType: string | null;
+  /** Request headers, names in lower case */
+  headers: Record<string, string | string[]>;
+  query: Record<string, unknown>;
+  /** The parsed body, usually a JSON object; null when the request had none */
+  body: unknown;
+  /** True when the body was over 64 KB and was stored cut down */
+  truncated: boolean;
+}
+
+export interface WebhookSampleResponse {
+  result: number;
+  sample: WebhookSample;
+  /** Id of the preset this sample looks like; null when it matches none */
+  suggestedPreset: string | null;
+  capture: { active: boolean; until: string | null };
+}
+
+export interface WebhookMappingTestParams {
+  /** The mapping to test; leave it out to test the vybit's saved mapping */
+  mapping?: WebhookMapping;
+  /** The payload to render against; leave it out to use the vybit's captured sample */
+  body?: unknown;
+  /** Request headers to go with body; used only when body is passed */
+  headers?: Record<string, string>;
+  /** Query string values to go with body; used only when body is passed */
+  query?: Record<string, unknown>;
+}
+
+/** A dry run: nothing is sent, counted, logged or saved */
+export interface WebhookMappingTestResponse {
+  result: number;
+  /** Whether the filter would let the event ring */
+  filter: { pass: boolean };
+  /** The notification fields the mapping sets, as they would be sent */
+  fields: { [K in keyof WebhookMappingFields]?: string | null };
+  /** One entry for each field that could not be rendered */
+  warnings: string[];
+  source: { mapping: 'request' | 'saved'; body: 'request' | 'sample' };
 }
 
 // ==================== Common Responses ====================

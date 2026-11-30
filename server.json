@@ -3,7 +3,7 @@
   "name": "net.vybit/mcp-server",
   "title": "Vybit",
   "description": "Push notifications with personalized sounds - manage and trigger your vybits via MCP",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "websiteUrl": "https://www.vybit.net",
   "icons": [
     {

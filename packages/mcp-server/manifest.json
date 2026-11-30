@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "vybit-mcp-server",
   "display_name": "Vybit Notifications",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "description": "Send push notifications with personalized sounds via the Vybit platform",
   "long_description": "Integrates Claude with the Vybit notification platform. Create and manage notification endpoints (vybits), trigger push notifications with custom sounds, browse and subscribe to public vybits, manage access permissions, view notification logs, and monitor API usage.",
   "author": {
@@ -74,7 +74,12 @@
     { "name": "reminder_create", "description": "Add a one-off dated reminder to a vybit" },
     { "name": "reminder_list", "description": "List all reminders on a vybit" },
     { "name": "reminder_update", "description": "Update an existing reminder" },
-    { "name": "reminder_delete", "description": "Delete a reminder" }
+    { "name": "reminder_delete", "description": "Delete a reminder" },
+    { "name": "webhook_presets_list", "description": "List ready-made webhook mappings for senders such as Shopify, Stripe and Grafana" },
+    { "name": "webhook_capture_start", "description": "Keep the latest payload a vybit's trigger URL receives as a sample" },
+    { "name": "webhook_capture_stop", "description": "Close a vybit's capture window" },
+    { "name": "webhook_sample_get", "description": "Read the sample payload a vybit captured" },
+    { "name": "webhook_mapping_test", "description": "Dry-run a webhook mapping against a payload" }
   ],
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"],

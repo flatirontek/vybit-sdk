@@ -1066,4 +1066,90 @@ describe('VybitAPIClient Unit Tests', () => {
       );
     });
   });
+
+  describe('Webhook Mapping', () => {
+    const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body } as Response);
+
+    test('lists the presets', async () => {
+      mockFetch.mockResolvedValueOnce(ok({ result: 1, presets: [{ id: 'shopify.order_created', version: 2 }] }));
+
+      const result = await client.listWebhookPresets();
+
+      expect(result.presets[0].id).toBe('shopify.order_created');
+      expect(mockFetch).toHaveBeenCalledWith('https://api.vybit.net/v1/webhook-presets', expect.any(Object));
+    });
+
+    test('starts a capture with the minutes passed, and with none', async () => {
+      mockFetch.mockResolvedValue(ok({ result: 1, capture: { until: '2026-11-29T00:15:00.000Z' } }));
+
+      await client.startWebhookCapture('vyb123', { minutes: 30 });
+      await client.startWebhookCapture('vyb123');
+
+      expect(mockFetch).toHaveBeenNthCalledWith(
+        1,
+        'https://api.vybit.net/v1/vybit/vyb123/webhook-capture',
+        expect.objectContaining({ method: 'POST', body: JSON.stringify({ minutes: 30 }) })
+      );
+      expect(mockFetch).toHaveBeenNthCalledWith(
+        2,
+        'https://api.vybit.net/v1/vybit/vyb123/webhook-capture',
+        expect.objectContaining({ method: 'POST', body: '{}' })
+      );
+    });
+
+    test('stops a capture', async () => {
+      mockFetch.mockResolvedValueOnce(ok({ result: 1 }));
+
+      await client.stopWebhookCapture('vyb123');
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        'https://api.vybit.net/v1/vybit/vyb123/webhook-capture',
+        expect.objectContaining({ method: 'DELETE' })
+      );
+    });
+
+    test('reads the sample', async () => {
+      mockFetch.mockResolvedValueOnce(ok({
+        result: 1,
+        sample: { receivedAt: '2026-11-29T00:00:00.000Z', contentType: 'application/json', headers: {}, query: {}, body: { name: '#1001' }, truncated: false },
+        suggestedPreset: 'shopify.order_created',
+        capture: { active: true, until: '2026-11-29T00:15:00.000Z' },
+      }));
+
+      const result = await client.getWebhookSample('vyb123');
+
+      expect(result.suggestedPreset).toBe('shopify.order_created');
+      expect(mockFetch).toHaveBeenCalledWith('https://api.vybit.net/v1/vybit/vyb123/webhook-sample', expect.any(Object));
+    });
+
+    test('dry-runs a mapping with what was passed', async () => {
+      mockFetch.mockResolvedValueOnce(ok({
+        result: 1, filter: { pass: true }, fields: { message: 'Order #1001: $42.00 USD' }, warnings: [],
+        source: { mapping: 'request', body: 'request' },
+      }));
+      const params = {
+        mapping: { fields: { message: 'Order {name}: {total_price|money:currency}' } },
+        body: { name: '#1001', total_price: '42.00', currency: 'USD' },
+      };
+
+      const result = await client.testWebhookMapping('vyb123', params);
+
+      expect(result.fields.message).toBe('Order #1001: $42.00 USD');
+      expect(mockFetch).toHaveBeenCalledWith(
+        'https://api.vybit.net/v1/vybit/vyb123/webhook-mapping/test',
+        expect.objectContaining({ method: 'POST', body: JSON.stringify(params) })
+      );
+    });
+
+    test('keeps the API body on a refusal, so the reason can be read', async () => {
+      const refusal = { result: 0, reason: 'plan_required', message: 'Webhook mapping is available on Pro and up.' };
+      mockFetch.mockResolvedValueOnce({ ok: false, status: 403, statusText: 'Forbidden', json: async () => refusal } as Response);
+
+      await expect(client.startWebhookCapture('vyb123')).rejects.toMatchObject({
+        message: 'Webhook mapping is available on Pro and up.',
+        statusCode: 403,
+        details: refusal,
+      });
+    });
+  });
 });

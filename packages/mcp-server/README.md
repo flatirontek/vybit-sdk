@@ -48,7 +48,7 @@ Vybit provides a hosted remote MCP server at `https://api.vybit.net/v1/mcp` — 
 3. Fill out and submit the New App form setting the MCP Server URL as `https://api.vybit.net/v1/mcp`
 4. You'll be redirected to authorize with your Vybit account via OAuth
 
-Once connected, all 33 MCP tools are available immediately through natural conversation.
+Once connected, all 38 MCP tools are available immediately through natural conversation.
 
 ## Local Installation
 
@@ -229,7 +229,7 @@ Claude: [Unsubscribes successfully]
 
 ## Available Tools
 
-The MCP server exposes **33 tools** to AI assistants, providing full parity with the Vybit Developer API:
+The MCP server exposes **38 tools** to AI assistants, providing full parity with the Vybit Developer API:
 
 ### Vybit Management (6 tools)
 
@@ -246,6 +246,16 @@ The MCP server exposes **33 tools** to AI assistants, providing full parity with
 - `reminder_list` - List all reminders on a vybit
 - `reminder_update` - Update an existing reminder (cron, timezone, message, etc.)
 - `reminder_delete` - Delete a reminder
+
+### Webhook Mapping (5 tools)
+
+For senders that post a fixed payload of their own, such as Shopify, Stripe, Grafana and Uptime Kuma. A mapping says which fields of the payload become the notification, and can filter which events ring. Available on the Pro, Team and Business plans. Save a mapping with `vybit_update` (`webhookMapping`).
+
+- `webhook_presets_list` - List the ready-made mappings (presets)
+- `webhook_capture_start` - Keep the latest payload a vybit's trigger URL receives as a sample (15 minutes by default)
+- `webhook_capture_stop` - Close the capture window
+- `webhook_sample_get` - Read the captured sample and the preset it looks like, if any
+- `webhook_mapping_test` - Dry-run a mapping against the sample or a payload you pass; nothing is sent
 
 ### Sound Management (2 tools)
 

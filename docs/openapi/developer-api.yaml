@@ -363,6 +363,13 @@ paths:
                   type: string
                   enum: ["owner_subs", "subs_owner", "subs_group"]
                   example: "subs_owner"
+                webhookMapping:
+                  allOf:
+                    - $ref: '#/components/schemas/WebhookMapping'
+                  nullable: true
+                  description: |
+                    Replaces the saved webhook mapping whole; `null` removes it. Available on the
+                    Pro, Team and Business plans (403 `plan_required` otherwise; removing needs no plan).
       responses:
         '200':
           description: Vybit updated successfully
@@ -804,6 +811,329 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /webhook-presets:
+    get:
+      summary: List Webhook Mapping Presets
+      description: |
+        List the ready-made webhook mappings (presets) for senders that post a fixed payload of
+        their own, such as Shopify, Stripe, Grafana and Uptime Kuma.
+
+        To use a preset, save it on a vybit: `PATCH /vybit/{key}` with
+        `{"webhookMapping": {"preset": "<id>"}}`. A saved mapping is a copy, so a later change
+        to a preset never alters it.
+
+        Needs no credentials.
+      operationId: listWebhookPresets
+      tags:
+        - Webhook Mapping
+      security: []
+      responses:
+        '200':
+          description: The preset list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: integer
+                    example: 1
+                  presets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WebhookPreset'
+
+  /vybit/{key}/webhook-capture:
+    post:
+      summary: Start Webhook Capture
+      description: |
+        Open a capture window on a vybit. While it is open, the latest request the vybit's
+        trigger URL receives is kept as its sample, and the vybit still rings as usual.
+
+        Capture is opt-in because a real payload can contain the personal data of the
+        sender's customers. Only the latest request is kept, without credentials or
+        signatures, and it is deleted after 24 hours.
+
+        Not available on schedule and reminder vybits, or on an organization's group chat
+        and manager events vybits.
+      operationId: startWebhookCapture
+      tags:
+        - Webhook Mapping
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: The unique key of the vybit
+          schema:
+            type: string
+            example: "abc123def456"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 1440
+                  default: 15
+                  description: How long to capture
+                  example: 15
+      responses:
+        '200':
+          description: The capture window that was opened
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: integer
+                    example: 1
+                  capture:
+                    type: object
+                    properties:
+                      until:
+                        type: string
+                        format: date-time
+                        description: When the window closes
+                        example: "2026-11-29T00:15:00.000Z"
+        '400':
+          description: '`reason` is `invalid_minutes`, `org_vybit` or `trigger_type`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookMappingRefusal'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: 'The vybit owner''s plan does not include webhook mapping (`reason: plan_required`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookMappingRefusal'
+        '404':
+          description: Vybit not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      summary: Stop Webhook Capture
+      description: |
+        Close a vybit's capture window. The sample already captured stays readable until it
+        is 24 hours old, and the saved mapping is not changed. Needs no particular plan.
+      operationId: stopWebhookCapture
+      tags:
+        - Webhook Mapping
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: The unique key of the vybit
+          schema:
+            type: string
+            example: "abc123def456"
+      responses:
+        '200':
+          description: Capture is off
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: integer
+                    example: 1
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          description: Vybit not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /vybit/{key}/webhook-sample:
+    get:
+      summary: Get Captured Webhook Sample
+      description: |
+        The sample a vybit captured: the content type, headers, query and parsed body of the
+        latest request its trigger URL received while capture was on.
+
+        The sample is third-party data and can contain personal data. Headers and query keys
+        whose names look like credentials or signatures are never kept. A whole number above
+        9007199254740991 arrives rounded.
+      operationId: getWebhookSample
+      tags:
+        - Webhook Mapping
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: The unique key of the vybit
+          schema:
+            type: string
+            example: "abc123def456"
+      responses:
+        '200':
+          description: The sample, the preset it looks like, and the capture state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: integer
+                    example: 1
+                  sample:
+                    $ref: '#/components/schemas/WebhookSample'
+                  suggestedPreset:
+                    type: string
+                    nullable: true
+                    description: Id of the preset this sample looks like; null when it matches none
+                    example: "shopify.order_created"
+                  capture:
+                    type: object
+                    properties:
+                      active:
+                        type: boolean
+                        description: True while payloads are being captured
+                      until:
+                        type: string
+                        format: date-time
+                        nullable: true
+                        description: When the window closes; null when none was opened
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: 'The vybit owner''s plan does not include webhook mapping (`reason: plan_required`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookMappingRefusal'
+        '404':
+          description: 'Vybit not found, or nothing was captured in the last 24 hours (`reason: no_sample`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookMappingRefusal'
+
+  /vybit/{key}/webhook-mapping/test:
+    post:
+      summary: Test Webhook Mapping
+      description: |
+        A dry run. Renders a mapping (the one sent, or the vybit's saved one) against a payload
+        (the body sent, or the vybit's captured sample) and returns the notification fields it
+        would produce, whether the filter would let the event ring, and a warning for each
+        field that could not be rendered.
+
+        Nothing is sent, counted, logged or saved.
+      operationId: testWebhookMapping
+      tags:
+        - Webhook Mapping
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: The unique key of the vybit
+          schema:
+            type: string
+            example: "abc123def456"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mapping:
+                  $ref: '#/components/schemas/WebhookMapping'
+                body:
+                  description: The payload to render against, as the sender would post it. Leave it out to use the captured sample.
+                  example:
+                    name: "#1001"
+                    total_price: "42.00"
+                    currency: "USD"
+                headers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: 'Request headers to go with body, for templates that read `header.<name>`. Used only when body is sent.'
+                query:
+                  type: object
+                  description: 'Query string values to go with body, for templates that read `query.<name>`. Used only when body is sent.'
+      responses:
+        '200':
+          description: What the mapping would produce
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: integer
+                    example: 1
+                  filter:
+                    type: object
+                    properties:
+                      pass:
+                        type: boolean
+                        description: True when the event would ring
+                  fields:
+                    type: object
+                    description: The notification fields the mapping sets, as they would be sent. A field that could not be rendered shows the vybit's default.
+                    example:
+                      message: "Order #1001: $42.00 USD"
+                  warnings:
+                    type: array
+                    items:
+                      type: string
+                  source:
+                    type: object
+                    properties:
+                      mapping:
+                        type: string
+                        enum: ["request", "saved"]
+                      body:
+                        type: string
+                        enum: ["request", "sample"]
+        '400':
+          description: 'The mapping does not validate (`reason` such as `invalid_template` or `unknown_formatter`), or none is saved and none was sent (`no_mapping`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookMappingRefusal'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          description: 'The vybit owner''s plan does not include webhook mapping (`reason: plan_required`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookMappingRefusal'
+        '404':
+          description: 'Vybit not found, or no body was sent and there is no sample (`reason: no_sample`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookMappingRefusal'
+
   /vybit:
     post:
       summary: Create Vybit
@@ -986,6 +1316,13 @@ paths:
                     - subs_group: subscribers trigger → all subscribers receive (group broadcast)
                   default: "owner_subs"
                   example: "owner_subs"
+                webhookMapping:
+                  allOf:
+                    - $ref: '#/components/schemas/WebhookMapping'
+                  nullable: true
+                  description: |
+                    How a sender's own payload becomes this vybit's notification. Available on the
+                    Pro, Team and Business plans (403 `plan_required` otherwise).
       responses:
         '200':
           description: Vybit created successfully
@@ -2446,6 +2783,13 @@ components:
           enum: ["owner_subs", "subs_owner", "subs_group"]
           description: Who can trigger this vybit (owner+subscribers, subscribers+owner, subscribers only)
           example: "owner_subs"
+        webhookMapping:
+          allOf:
+            - $ref: '#/components/schemas/WebhookMapping'
+          nullable: true
+          description: |
+            The saved webhook mapping, or null. On a read it also carries `version` and, while a
+            capture window is open, `capture.until`.
         following:
           type: boolean
           description: |
@@ -2516,6 +2860,14 @@ components:
           type: boolean
           description: Whether the authenticated user is currently following this vybit
           example: true
+        access:
+          type: string
+          enum: ["public", "private", "unlisted"]
+          description: |
+            Access level. The public list only returns `public`. Subscribing to a `private`
+            vybit needs an invitation from the owner or active membership of the owner's
+            organization, otherwise 403.
+          example: "public"
         createdAt:
           type: string
           format: date-time
@@ -2883,6 +3235,132 @@ components:
           description: Log content for the reminder notification (max 10,000 characters)
           example: null
 
+    WebhookMapping:
+      type: object
+      description: |
+        How a sender's own payload becomes a vybit's notification. Send `{"preset": "<id>"}`
+        alone to copy a preset, or `fields` and an optional `filter`.
+
+        A template mixes text with `{path}` placeholders that read the JSON body: dots for
+        nesting, `[n]` for list items, `["odd key"]` for unusual keys, `header.<name>` for a
+        request header and `query.<name>` for the query string. `\\{` is a literal brace.
+        Formatters chain with `|`: `money:<currencyPath>`, `minor:<currencyPath>`,
+        `default:'text'`, `truncate:N`, `upper`, `lower`, `count`, `first`, `join:', '`,
+        `before:'x'`, `after:'x'`, `number:N`.
+
+        A field that cannot be rendered falls back to the vybit's own default. Limits: 500
+        characters a template, 10 filter conditions, 8 KB in all.
+      properties:
+        preset:
+          type: string
+          description: 'A preset id from `GET /webhook-presets`, copied when no fields and no filter are sent'
+          example: "shopify.order_created"
+        enabled:
+          type: boolean
+          default: true
+          description: false keeps the mapping saved without using it
+        fields:
+          type: object
+          description: A template for each notification field the mapping sets
+          properties:
+            message:
+              type: string
+              example: "Order {name}: {total_price|money:currency}"
+            title:
+              type: string
+            linkUrl:
+              type: string
+            imageUrl:
+              type: string
+            log:
+              type: string
+        filter:
+          type: array
+          description: Conditions that must all hold for the vybit to ring. An event that does not pass is not sent and not counted.
+          maxItems: 10
+          items:
+            type: object
+            required: [path, op]
+            properties:
+              path:
+                type: string
+                description: Path to the value, as in a placeholder without the braces
+                example: "total_price"
+              op:
+                type: string
+                enum: ["eq", "ne", "in", "gt", "gte", "lt", "lte", "exists", "contains"]
+              value:
+                description: 'What to compare with; a list for `in`, true or false for `exists`. Numeric text such as "42.00" counts as a number.'
+                example: 100
+
+    WebhookPreset:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "shopify.order_created"
+        version:
+          type: integer
+          description: Goes up when the preset changes. A saved mapping is a copy and is not changed.
+          example: 2
+        name:
+          type: string
+          example: "Shopify: new order"
+        sender:
+          type: string
+          example: "Shopify"
+        description:
+          type: string
+        setup:
+          type: string
+          description: What to set up on the sender's side
+        fields:
+          type: object
+        filter:
+          type: array
+          items:
+            type: object
+
+    WebhookSample:
+      type: object
+      description: The latest request a vybit's trigger URL received while capture was on. Third-party data that can contain personal data.
+      properties:
+        receivedAt:
+          type: string
+          format: date-time
+        contentType:
+          type: string
+          nullable: true
+          example: "application/json"
+        headers:
+          type: object
+          description: Request headers, names in lower case, without credentials or signatures
+        query:
+          type: object
+        body:
+          description: The parsed body, usually a JSON object; null when the request had none
+        truncated:
+          type: boolean
+          description: True when the body was over 64 KB and was stored cut down
+
+    WebhookMappingRefusal:
+      type: object
+      properties:
+        result:
+          type: integer
+          example: 0
+        reason:
+          type: string
+          description: |
+            Machine-readable code: `plan_required`, `org_vybit`, `trigger_type`, `no_sample`,
+            `no_mapping`, `invalid_minutes`, `unknown_preset`, `invalid_mapping`,
+            `invalid_template`, `unknown_formatter`, `template_too_long`, `mapping_too_large`,
+            `too_many_conditions` or `invalid_filter`
+          example: "plan_required"
+        message:
+          type: string
+          example: "Webhook mapping is available on Pro and up."
+
     DeleteResponse:
       type: object
       required:
@@ -2964,6 +3442,13 @@ tags:
     description: |
       Manage vybits (custom notifications) owned by the authenticated user.
       Create, read, update, and delete vybits with various trigger types.
+
+  - name: Webhook Mapping
+    description: |
+      For senders that post a fixed payload of their own (Shopify, Stripe, Grafana, Uptime Kuma
+      and others): say which fields of the payload become the notification, and filter which
+      events ring. Capture a sample payload, dry-run a mapping against it, then save the
+      mapping on the vybit. Available on the Pro, Team and Business plans.
 
   - name: Logs
     description: |
