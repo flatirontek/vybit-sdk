@@ -238,6 +238,36 @@ await client.updateReminder(vybit.key, result.reminder.id, {
 await client.deleteReminder(vybit.key, result.reminder.id);
 ```
 
+### Webhook Mapping
+
+For senders that post a fixed payload of their own (Shopify, Stripe, Grafana, Uptime Kuma and others). A mapping says which fields of the payload become the notification, and can filter which events ring. Available on the Pro, Team and Business plans.
+
+```typescript
+// Use a ready-made mapping
+const { presets } = await client.listWebhookPresets();
+await client.patchVybit(vybit.key, { webhookMapping: { preset: 'shopify.order_created' } });
+
+// Or build one from a real payload: capture, read the sample, dry-run, save
+await client.startWebhookCapture(vybit.key, { minutes: 15 });
+// ...send a test event from the sender to the vybit's trigger URL...
+const { sample, suggestedPreset } = await client.getWebhookSample(vybit.key);
+
+const mapping = {
+  fields: { message: 'Order {name}: {total_price|money:currency}' },
+  filter: [{ path: 'total_price', op: 'gte' as const, value: 100 }]
+};
+const dryRun = await client.testWebhookMapping(vybit.key, { mapping });
+console.log(dryRun.fields.message, dryRun.filter.pass);
+
+await client.patchVybit(vybit.key, { webhookMapping: mapping });
+await client.stopWebhookCapture(vybit.key);
+
+// Remove the mapping
+await client.patchVybit(vybit.key, { webhookMapping: null });
+```
+
+A refused call throws a `VybitAPIError` whose `details.reason` is the API's code, such as `plan_required` or `no_sample`. A captured sample is third-party data and can contain personal data.
+
 ### Subscription Management
 
 ```typescript
@@ -408,6 +438,13 @@ The OpenAPI spec provides:
 - `listReminders(vybKey)` - List all reminders on a vybit
 - `updateReminder(vybKey, reminderId, params)` - Update a reminder
 - `deleteReminder(vybKey, reminderId)` - Delete a reminder
+
+### Webhook Mapping
+- `listWebhookPresets()` - List the ready-made mappings
+- `startWebhookCapture(vybKey, params?)` - Keep the latest payload a vybit receives as a sample
+- `stopWebhookCapture(vybKey)` - Close the capture window
+- `getWebhookSample(vybKey)` - Read the captured sample
+- `testWebhookMapping(vybKey, params?)` - Dry-run a mapping; nothing is sent
 
 ### Vybit Peeps (Nested)
 - `listVybitPeeps(vybKey)` - List peeps for vybit

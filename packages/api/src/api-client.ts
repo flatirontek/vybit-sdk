@@ -28,6 +28,13 @@ import {
   ReminderUpdateParams,
   ReminderResponse,
   RemindersListResponse,
+  WebhookPresetsResponse,
+  WebhookCaptureStartParams,
+  WebhookCaptureStartResponse,
+  WebhookCaptureStopResponse,
+  WebhookSampleResponse,
+  WebhookMappingTestParams,
+  WebhookMappingTestResponse,
 } from '@vybit/core';
 
 /**
@@ -138,9 +145,11 @@ export class VybitAPIClient {
           );
         }
 
+        // details carries the API's own body, so a caller can read fields such as `reason`
         throw new VybitAPIError(
           errorData.message || errorData.error || `API request failed: ${response.statusText}`,
-          response.status
+          response.status,
+          errorData
         );
       }
 
@@ -351,6 +360,86 @@ export class VybitAPIClient {
   async deleteReminder(vybKey: string, reminderId: string): Promise<DeleteResponse> {
     return this.request<DeleteResponse>(`/vybit/${vybKey}/reminders/${reminderId}`, {
       method: 'DELETE',
+    });
+  }
+
+  // ==================== Webhook Mapping ====================
+
+  /**
+   * List the ready-made webhook mappings (presets) for senders that post a fixed payload of
+   * their own, such as Shopify, Stripe, Grafana and Uptime Kuma.
+   *
+   * To use one, save it on a vybit: `patchVybit(key, { webhookMapping: { preset: id } })`.
+   * Webhook mapping is available on the Pro, Team and Business plans.
+   *
+   * @returns The preset list
+   */
+  async listWebhookPresets(): Promise<WebhookPresetsResponse> {
+    return this.request<WebhookPresetsResponse>('/webhook-presets');
+  }
+
+  /**
+   * Open a capture window on a vybit: while it is open, the latest request the vybit's
+   * trigger URL receives is kept as its sample. The vybit still rings as usual.
+   *
+   * @param vybKey - Vybit key
+   * @param params - `minutes`, from 1 to 1440 (default: 15)
+   * @returns When the window closes
+   */
+  async startWebhookCapture(vybKey: string, params: WebhookCaptureStartParams = {}): Promise<WebhookCaptureStartResponse> {
+    return this.request<WebhookCaptureStartResponse>(`/vybit/${vybKey}/webhook-capture`, {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  }
+
+  /**
+   * Close a vybit's capture window. The sample already captured stays readable until it is
+   * 24 hours old, and the saved mapping is not changed. Needs no particular plan.
+   *
+   * @param vybKey - Vybit key
+   */
+  async stopWebhookCapture(vybKey: string): Promise<WebhookCaptureStopResponse> {
+    return this.request<WebhookCaptureStopResponse>(`/vybit/${vybKey}/webhook-capture`, {
+      method: 'DELETE',
+    });
+  }
+
+  /**
+   * Read the sample a vybit captured: the headers, query and parsed body of the latest
+   * request its trigger URL received while capture was on.
+   *
+   * The sample is third-party data and can contain personal data. Throws a 404
+   * (`details.reason === 'no_sample'`) when nothing was captured in the last 24 hours.
+   *
+   * @param vybKey - Vybit key
+   * @returns The sample, the preset it looks like (if any) and the capture state
+   */
+  async getWebhookSample(vybKey: string): Promise<WebhookSampleResponse> {
+    return this.request<WebhookSampleResponse>(`/vybit/${vybKey}/webhook-sample`);
+  }
+
+  /**
+   * Dry-run a webhook mapping: render it against a payload and return the notification
+   * fields it would produce. Nothing is sent, counted, logged or saved.
+   *
+   * @param vybKey - Vybit key
+   * @param params - `mapping` (default: the saved one) and `body`, `headers`, `query`
+   *   (default: the captured sample)
+   *
+   * @example
+   * ```typescript
+   * const result = await client.testWebhookMapping('vybit123', {
+   *   mapping: { fields: { message: 'Order {name}: {total_price|money:currency}' } },
+   *   body: { name: '#1001', total_price: '42.00', currency: 'USD' }
+   * });
+   * console.log(result.fields.message); // "Order #1001: $42.00 USD"
+   * ```
+   */
+  async testWebhookMapping(vybKey: string, params: WebhookMappingTestParams = {}): Promise<WebhookMappingTestResponse> {
+    return this.request<WebhookMappingTestResponse>(`/vybit/${vybKey}/webhook-mapping/test`, {
+      method: 'POST',
+      body: JSON.stringify(params),
     });
   }
 
