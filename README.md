@@ -441,15 +441,18 @@ Claude: [Lists notification logs]
 
 ### Features
 
-The MCP server provides **31 tools** across all Vybit API features:
+The MCP server provides **38 tools** across all Vybit API features:
 - Vybit management (6 tools)
 - Reminder management (4 tools)
+- Webhook mapping (5 tools)
 - Public vybit discovery (2 tools)
-- Subscription management (5 tools)
+- Subscription management (7 tools)
 - Sound browsing (2 tools)
 - Notification logs (4 tools)
 - Access control / peeps (5 tools)
-- Usage monitoring (1 tool)
+- Account, usage and time (3 tools)
+
+See [Tools](#tools) below for the full list.
 
 ### Compatibility
 
@@ -464,6 +467,53 @@ Works with any MCP-compatible client:
 ### Documentation
 
 See the [MCP Server README](./packages/mcp-server/README.md) for complete documentation.
+
+---
+
+## Tools
+
+The Vybit MCP server (hosted at `https://api.vybit.net/v1/mcp`, or locally via `@vybit/mcp-server`) exposes these tools:
+
+| Tool | What it does |
+|------|--------------|
+| `vybit_list` | List your vybits, with search and pagination |
+| `vybit_get` | Get details of one of your vybits |
+| `vybit_create` | Create a vybit (a notification with its own sound) |
+| `vybit_update` | Update a vybit's name, sound, status or settings |
+| `vybit_delete` | Delete a vybit |
+| `vybit_trigger` | Send a notification through a vybit, with optional message, image and link |
+| `reminder_create` | Add a scheduled reminder to a vybit |
+| `reminder_list` | List the reminders on a vybit |
+| `reminder_update` | Update a reminder |
+| `reminder_delete` | Delete a reminder |
+| `webhook_presets_list` | List ready-made webhook mappings (Shopify, Stripe, Grafana and others) |
+| `webhook_capture_start` | Start capturing a real webhook payload on a vybit |
+| `webhook_capture_stop` | Stop capturing webhook payloads |
+| `webhook_sample_get` | Get the captured webhook sample |
+| `webhook_mapping_test` | Dry-run a webhook mapping against a sample |
+| `sounds_list` | Search thousands of notification sounds |
+| `sound_get` | Get details of a sound |
+| `vybits_browse_public` | Browse public vybits you can subscribe to |
+| `vybit_get_public` | Get a public vybit by its share code |
+| `subscription_create` | Subscribe to a public vybit |
+| `subscriptions_list` | List the vybits you subscribe to |
+| `subscription_get` | Get details of a subscription |
+| `subscription_update` | Enable, disable or change a subscription |
+| `subscription_send_to_owner` | As a subscriber, send a notification to the vybit's owner |
+| `subscription_send_to_group` | As a subscriber, send a notification to all subscribers |
+| `subscription_delete` | Unsubscribe from a vybit |
+| `logs_list` | List notification logs |
+| `log_get` | Get one log entry |
+| `vybit_logs` | List logs for a vybit you own |
+| `subscription_logs` | List logs for a subscription |
+| `peeps_list` | List people invited to or subscribed to your vybits |
+| `peep_get` | Get details of a peep |
+| `peep_create` | Invite someone to subscribe to your vybit |
+| `peep_delete` | Remove a peep's access |
+| `vybit_peeps_list` | List the peeps on one vybit |
+| `meter_get` | Check your usage and plan limits |
+| `profile_get` | Get your account profile |
+| `get_current_time` | Get the current time, for scheduling reminders |
 
 ---
 
