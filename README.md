@@ -10,6 +10,7 @@ Official TypeScript/JavaScript SDKs for integrating with the Vybit notification 
 [![npm version](https://badge.fury.io/js/%40vybit%2Fmcp-server.svg)](https://www.npmjs.com/package/@vybit/mcp-server)
 [![npm version](https://badge.fury.io/js/%40vybit%2Fn8n-nodes-vybit.svg)](https://www.npmjs.com/package/@vybit/n8n-nodes-vybit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Vybit MCP connector](https://glama.ai/mcp/connectors/net.vybit/mcp-server/badges/score.svg)](https://glama.ai/mcp/connectors/net.vybit/mcp-server)
 
 ## Overview
 
