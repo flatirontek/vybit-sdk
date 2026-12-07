@@ -356,19 +356,23 @@ npm install -g @vybit/mcp-server
 
 ### Hosted Remote MCP Server (Easiest)
 
-Vybit provides a hosted remote MCP server at `https://api.vybit.net/v1/mcp` — no installation required. Connect directly from Claude or ChatGPT (may require paid plans):
+Vybit provides a hosted remote MCP server at `https://api.vybit.net/v1/mcp` — no installation required. Connect directly from Claude or ChatGPT:
 
 **Claude Desktop / Claude Web (claude.ai)**:
-1. Open **Settings → Connectors**
-2. Click **Add Custom Connector** 
-3. Enter the MCP URL: `https://api.vybit.net/v1/mcp`
-4. You'll be redirected to authorize with your Vybit account via OAuth
 
-**ChatGPT Desktop / ChatGPT Web (chatgpt.com)**:
-1. Open **Settings → Apps → Advanced Settings**
-2. Toggle **ON** Developer Mode, Click "Create app"
-3. Fill out and submit the New App form setting the MCP Server URL as `https://api.vybit.net/v1/mcp`
-4. You'll be redirected to authorize with your Vybit account via OAuth
+Vybit is listed in [Claude's connector directory](https://claude.ai/directory/connectors/vybit).
+1. Open the [Vybit listing](https://claude.ai/directory/connectors/vybit) (or search for Vybit under Connectors in Claude)
+2. Click **Connect**
+3. Sign in to your Vybit account and click **Allow**
+
+You can also add it by hand: **Settings → Connectors → Add custom connector**, with the URL `https://api.vybit.net/v1/mcp`.
+
+**ChatGPT (chatgpt.com / ChatGPT apps)**:
+
+Vybit is an [official ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6ac844e62c388191bcc87cd5faaeee2a).
+1. Open **Plugins** in the ChatGPT sidebar and search for Vybit
+2. Click **Install plugin**, then **Connect** if asked
+3. Sign in to your Vybit account and click **Allow**
 
 ### Local MCP Server
 
