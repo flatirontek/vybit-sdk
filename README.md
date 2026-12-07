@@ -360,8 +360,8 @@ Vybit provides a hosted remote MCP server at `https://api.vybit.net/v1/mcp` — 
 
 **Claude Desktop / Claude Web (claude.ai)**:
 
-Vybit is listed in [Claude's connector directory](https://claude.ai/directory/connectors/vybit).
-1. Open the [Vybit listing](https://claude.ai/directory/connectors/vybit) (or search for Vybit under Connectors in Claude)
+Vybit is listed in [Claude's directory](https://claude.ai/directory/connectors/vybit).
+1. Open the [Vybit listing](https://claude.ai/directory/connectors/vybit) (or open **Plugins** in Claude and search for Vybit)
 2. Click **Connect**
 3. Sign in to your Vybit account and click **Allow**
 
