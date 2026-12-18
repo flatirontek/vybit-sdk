@@ -200,7 +200,8 @@ describe('vybits create', () => {
     expect(call.geofence.lat).toBe(40.7);
     expect(call.geofence.displayRadius).toBe('100');
     expect(call.geofence.subscribable).toBe('yes');
-    expect(call.geofence.timeThrottle).toBe('0');
+    //left to the server, whose default is 12 hours
+    expect(call.geofence).not.toHaveProperty('timeThrottle');
   });
 });
 

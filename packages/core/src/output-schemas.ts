@@ -64,13 +64,13 @@ const GEOFENCE_OUTPUT_PROPERTY = {
     id: { type: 'string', description: 'Unique identifier for the geofence' },
     lat: { type: ['number', 'string'], description: 'Latitude of geofence center' },
     lon: { type: ['number', 'string'], description: 'Longitude of geofence center' },
-    radius: { type: ['number', 'string'], description: 'Geofence radius value' },
+    radius: { type: ['number', 'string'], description: 'Geofence radius in meters' },
     radiusUnits: { type: 'string', description: 'Units for the radius: meters, kilometers, or miles' },
     displayRadius: { type: ['string', 'number'], description: 'Formatted radius for display' },
     type: { type: 'string', description: 'Trigger on "enter" or "exit" of the geofence' },
     timeThrottle: {
       type: ['string', 'number'],
-      description: 'Minimum seconds between triggers ("0" = no throttle)',
+      description: 'Minimum hours between triggers for each person ("0" = no throttle, though a crossing within 5 minutes of the last one never sends again)',
     },
     subscribable: {
       type: 'string',
