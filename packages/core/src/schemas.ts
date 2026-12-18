@@ -50,15 +50,15 @@ export const GEOFENCE_SCHEMA = {
   properties: {
     lat: {
       type: 'number',
-      description: 'Latitude of geofence center in decimal format',
+      description: 'Latitude of geofence center in decimal format, -90 to 90',
     },
     lon: {
       type: 'number',
-      description: 'Longitude of geofence center in decimal format',
+      description: 'Longitude of geofence center in decimal format, -180 to 180',
     },
     radius: {
       type: 'number',
-      description: 'Geofence radius value',
+      description: 'Geofence radius in radiusUnits (stored in meters, at least 100 meters)',
     },
     radiusUnits: {
       type: 'string',
@@ -72,7 +72,7 @@ export const GEOFENCE_SCHEMA = {
     },
     timeThrottle: {
       type: 'string',
-      description: 'Minimum seconds between triggers (default "0" = no throttle)',
+      description: 'Minimum hours between triggers for each person (12 when left out; "0" = no throttle, though a crossing within 5 minutes of the last one never sends again)',
     },
     subscribable: {
       type: 'string',
